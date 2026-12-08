@@ -1,0 +1,23 @@
+# 打包产物；用官方 plugin-cli 本地打包，不把二进制入库
+/dist/
+/bin/
+
+# 本地开发状态与签名材料
+/.dbx-dev/
+.dbx-repository-signing-key.env
+.env*
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+*.log
+coverage/
+node_modules/
+package-lock.json
+
+# 临时源码/资料压缩包不入库
+*.zip
+
+# Python
+__pycache__/
