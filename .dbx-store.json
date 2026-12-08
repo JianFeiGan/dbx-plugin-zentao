@@ -16,7 +16,7 @@
   "source": "https://github.com/JianFeiGan/dbx-plugin-zentao",
   "homepage": "https://github.com/JianFeiGan/dbx-plugin-zentao",
   "license": "Apache-2.0",
-  "releaseNotes": "0.17.1: 安全加固与合规修复。CSV 导出防公式注入；MCP 权限设置与调用记录分离存储并加锁，避免并发覆盖权限；只读连接不允许被调用方放宽；HTTP 跳转限制同源；富文本插入链接正确转义；测试夹具与文档移除实例相关标识。0.17.0: 首个公开版本，含工作台、富文本与 37 个 MCP 工具（22 只读 + 15 写，写工具需按连接单独授权）。",
+  "releaseNotes": "0.17.2: 安全加固。图片代取（zentao/file）仅允许附件图片路径并校验响应类型，阻止恶意 Bug 描述借相对 <img> 触发同源任意 GET。0.17.1: 安全加固与合规修复（CSV 导出防公式注入、MCP 权限与审计分离加锁、只读连接不可被省略 read_only 放宽、HTTP 仅同源跳转、富文本链接转义、夹具脱敏）。0.17.0: 首个公开版本，含工作台、富文本与 37 个 MCP 工具（22 只读 + 15 写，写工具需按连接单独授权）。",
   "localizations": {
     "zh-CN": {
       "name": "禅道 Pro (MCP)",

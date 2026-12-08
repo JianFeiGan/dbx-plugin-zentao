@@ -1055,10 +1055,18 @@ func (s *Session) ProjectStories(ctx context.Context, query ProjectStoryQuery) (
 	return fillPage(result, payload.Pager, page, pageSize), nil
 }
 
+// imagePath 匹配禅道附件图片的常见扩展名。
+var imagePath = regexp.MustCompile(`(?i)\.(?:png|jpe?g|gif|webp|bmp|svg)$`)
+
 // FetchFile 读取禅道里的图片/附件，供界面在内联加载失败时兜底。
+// 只允许附件图片路径：恶意 Bug 描述可以埋任意相对 <img>，若放开任意
+// 同源路径，打开 Bug 就会以当前会话向禅道任意 GET 端点发请求。
 func (s *Session) FetchFile(ctx context.Context, path string) (string, string, error) {
 	trimmed := strings.TrimSpace(path)
 	if trimmed == "" || !strings.HasPrefix(trimmed, "/") || strings.Contains(trimmed, "..") {
+		return "", "", fmt.Errorf("%w: path", ErrInvalidParam)
+	}
+	if !strings.Contains(trimmed, "file-read-") && !imagePath.MatchString(trimmed) {
 		return "", "", fmt.Errorf("%w: path", ErrInvalidParam)
 	}
 	var data []byte
@@ -1073,6 +1081,9 @@ func (s *Session) FetchFile(ctx context.Context, path string) (string, string, e
 	}
 	if contentType == "" {
 		contentType = "application/octet-stream"
+	}
+	if !strings.HasPrefix(contentType, "image/") && !strings.HasPrefix(contentType, "application/octet-stream") {
+		return "", "", fmt.Errorf("%w: not an image", ErrUpstream)
 	}
 	return base64.StdEncoding.EncodeToString(data), contentType, nil
 }
