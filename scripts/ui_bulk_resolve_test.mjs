@@ -28,20 +28,20 @@ const check = (name, ok, detail) => {
 };
 
 const bugs = [
-  { id: 1, projectId: 1421, openedBuild: "1022版本", status: "active" },
-  { id: 2, projectId: 1421, openedBuild: "1023版本", status: "active" },
-  { id: 3, projectId: 1432, openedBuild: "1022版本", status: "active" },
+  { id: 1, projectId: 4003, openedBuild: "示例版本", status: "active" },
+  { id: 2, projectId: 4003, openedBuild: "1023版本", status: "active" },
+  { id: 3, projectId: 4002, openedBuild: "示例版本", status: "active" },
 ];
 
 check("不筛选返回全部", filterBulkBugs(bugs, 0, "").length === 3, String(filterBulkBugs(bugs, 0, "").length));
-check("按迭代筛选", filterBulkBugs(bugs, 1421, "").map((b) => b.id).join(",") === "1,2",
-  filterBulkBugs(bugs, 1421, "").map((b) => b.id).join(","));
+check("按迭代筛选", filterBulkBugs(bugs, 4003, "").map((b) => b.id).join(",") === "1,2",
+  filterBulkBugs(bugs, 4003, "").map((b) => b.id).join(","));
 check("按影响版本名筛选",
-  filterBulkBugs(bugs, 0, "1022版本").map((b) => b.id).join(",") === "1,3",
-  filterBulkBugs(bugs, 0, "1022版本").map((b) => b.id).join(","));
+  filterBulkBugs(bugs, 0, "示例版本").map((b) => b.id).join(",") === "1,3",
+  filterBulkBugs(bugs, 0, "示例版本").map((b) => b.id).join(","));
 check("迭代 + 版本同时筛选",
-  filterBulkBugs(bugs, 1421, "1022版本").map((b) => b.id).join(",") === "1",
-  filterBulkBugs(bugs, 1421, "1022版本").map((b) => b.id).join(","));
+  filterBulkBugs(bugs, 4003, "示例版本").map((b) => b.id).join(",") === "1",
+  filterBulkBugs(bugs, 4003, "示例版本").map((b) => b.id).join(","));
 check("无匹配返回空", filterBulkBugs(bugs, 9999, "").length === 0);
 
 // 分页：两页共 150 条，其中 1 条已解决要剔除

@@ -13,8 +13,8 @@ func TestBuildPath(t *testing.T) {
 }
 
 func TestBuildPathKeepsEmptySegment(t *testing.T) {
-	got, err := BuildPath("bug", "browse", "16", "", "byModule", "2752")
-	if err != nil || got != "bug-browse-16--byModule-2752.json" {
+	got, err := BuildPath("bug", "browse", "1001", "", "byModule", "6004")
+	if err != nil || got != "bug-browse-1001--byModule-6004.json" {
 		t.Fatalf("%q %v", got, err)
 	}
 }
@@ -37,7 +37,7 @@ func TestBuildPathRejectsBadModule(t *testing.T) {
 }
 
 func TestParseID(t *testing.T) {
-	if id, err := ParseID("24377"); err != nil || id != 24377 {
+	if id, err := ParseID("2001"); err != nil || id != 2001 {
 		t.Fatalf("%d %v", id, err)
 	}
 	for _, bad := range []string{"", "abc", "-1", "1.5", "1-2"} {

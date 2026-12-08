@@ -2,7 +2,7 @@
 
 在 DBX 里浏览和维护禅道的产品、Bug、测试单与需求，并把同样的能力通过 MCP 工具开放给 AI。
 
-当前版本 **0.17.0**。
+当前版本 **0.17.1**。
 
 ## 功能
 
@@ -42,7 +42,7 @@
 
 写：`create_bug`、`edit_bug`、`confirm_bug`、`resolve_bug`、`close_bug`、`assign_bug`、`create_testtask`、`edit_testtask`、`activate_testtask`、`start_testtask`、`block_testtask`、`close_testtask`
 
-新增的 4 个工具：`create_build`、`link_build_stories`、`get_story_form_options`、`create_story`（源码来自 0.14.8 的 Rust 实现，已移植为 Go）。
+新增的 4 个工具：`create_build`、`link_build_stories`、`get_story_form_options`、`create_story`（源码来自早期的 Rust 实现，已移植为 Go）。
 
 `list_my_testtasks` 走禅道「我的地盘 → 我的版本」，天然按负责人过滤、跨全部产品：`scope=open` 未完成、`done` 已完成。
 
@@ -87,7 +87,7 @@ GET  <免密链接>            禅道校验后下发 zentaosid
 
 ```bash
 cd backend && go build -trimpath -o ../bin/dbx-plugin-zentao . && cd ..
-npx --yes @dbx-app/plugin-cli@0.1.10 package .
+npx --yes @dbx-app/plugin-cli@0.1.9 package .
 ```
 
 产物在 `dist/`，打包器会把可执行文件改写为 `bin/<target>/dbx-plugin-zentao`。
@@ -113,13 +113,13 @@ node scripts/ui_fidelity_check.mjs <真实禅道HTML>   # 清洗保真度体检
 
 `smoke.py` 起一个假禅道，用真实 sidecar 跑 `plugin/initialize → connection/connect → zentao/* → mcp/call` 全链路，并校验 MCP 工具清单与 `manifest.json` 一致。
 
-`scripts/real_e2e.py` 对真实实例跑端到端检查（需要自备测试禅道与账号，示例里用 `zentao.example.com` 占位）。
+`scripts/real_e2e.py` 对真实实例跑端到端检查（需要自备测试禅道与账号）：`ZENTAO_COOKIE` 必填，`ZENTAO_HOST` / `ZENTAO_BASE_PATH` / `ZENTAO_PRODUCT_ID` / `ZENTAO_BUG_ID` / `ZENTAO_TESTTASK_ID` / `ZENTAO_MODULE_NAME` 按你的实例设置。
 
 ## 已知限制
 
 - 测试单用例页只展示禅道返回的关联用例；多数测试单未关联用例时页面为空，属禅道侧数据状况
 - `bug-comment` 对普通 QA 账号返回 `user-deny`，Bug 备注未实现
-- 工作台暂不支持需求的新建/编辑
+- 需求支持新建，暂不支持编辑
 - 站内链接默认退化为复制（见「站内链接」一节）
 
 ## 安全与数据

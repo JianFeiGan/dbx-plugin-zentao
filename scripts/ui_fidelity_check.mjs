@@ -2,7 +2,7 @@
 // 编辑档往返后 class / href / style 是否还在，展示档是否只丢 style，危险内容是否为 0。
 //
 // 用法：node scripts/ui_fidelity_check.mjs <html-file>
-// 示例：node scripts/ui_fidelity_check.mjs /tmp/desc_16253.html
+// 示例：node scripts/ui_fidelity_check.mjs /tmp/desc-3001.html
 import { parseHTML } from "linkedom";
 import { readFileSync } from "node:fs";
 

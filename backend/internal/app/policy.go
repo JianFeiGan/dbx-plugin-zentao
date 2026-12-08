@@ -28,7 +28,12 @@ type auditEntry struct {
 }
 
 type policyState struct {
-	Policy  mcpPolicy    `json:"policy"`
+	Policy mcpPolicy `json:"policy"`
+}
+
+// 调用记录单独成文件：审计写入频繁，不能整份回写权限状态，
+// 否则并发下会把刚保存的权限设置覆盖回旧值（fail-open）。
+type auditState struct {
 	Entries []auditEntry `json:"entries"`
 }
 
@@ -148,6 +153,8 @@ func (state policyState) permits(name string, readOnly bool) bool {
 
 // updatePolicy 校验版本号与工具清单后写回。
 func updatePolicy(connectionID string, params map[string]any, readOnly bool) (policyState, *dbxpluginsdk.PluginError) {
+	policyMu.Lock()
+	defer policyMu.Unlock()
 	state, err := loadPolicy(connectionID)
 	if err != nil {
 		return state, err
@@ -198,16 +205,64 @@ func updatePolicy(connectionID string, params map[string]any, readOnly bool) (po
 	return state, nil
 }
 
+func auditFile(connectionID string) (string, *dbxpluginsdk.PluginError) {
+	path, err := policyFile(connectionID)
+	if err != nil {
+		return "", err
+	}
+	return path + ".audit", nil
+}
+
+func loadAudit(connectionID string) ([]auditEntry, *dbxpluginsdk.PluginError) {
+	path, err := auditFile(connectionID)
+	if err != nil {
+		return nil, err
+	}
+	data, readErr := os.ReadFile(path)
+	if readErr != nil {
+		if os.IsNotExist(readErr) {
+			return nil, nil
+		}
+		return nil, invalidParams("无法读取调用记录")
+	}
+	var state auditState
+	if err := json.Unmarshal(data, &state); err != nil {
+		return nil, invalidParams("调用记录损坏，已拒绝读取")
+	}
+	return state.Entries, nil
+}
+
+func saveAudit(connectionID string, entries []auditEntry) *dbxpluginsdk.PluginError {
+	path, policyErr := auditFile(connectionID)
+	if policyErr != nil {
+		return policyErr
+	}
+	data, err := json.MarshalIndent(auditState{Entries: entries}, "", "  ")
+	if err != nil {
+		return invalidParams("无法保存调用记录")
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return invalidParams("无法写入权限目录")
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return invalidParams("无法保存调用记录")
+	}
+	return nil
+}
+
 func appendAudit(connectionID, tool string, success bool) *dbxpluginsdk.PluginError {
-	state, err := loadPolicy(connectionID)
+	policyMu.Lock()
+	defer policyMu.Unlock()
+	entries, err := loadAudit(connectionID)
 	if err != nil {
 		return err
 	}
-	state.Entries = append([]auditEntry{{Time: nowUnix(), Tool: tool, Success: success}}, state.Entries...)
-	if len(state.Entries) > maxAuditEntries {
-		state.Entries = state.Entries[:maxAuditEntries]
+	entries = append([]auditEntry{{Time: nowUnix(), Tool: tool, Success: success}}, entries...)
+	if len(entries) > maxAuditEntries {
+		entries = entries[:maxAuditEntries]
 	}
-	return savePolicy(connectionID, state)
+	return saveAudit(connectionID, entries)
 }
 
 func settingsPayload(state policyState, readOnly bool) map[string]any {
@@ -284,18 +339,23 @@ func (h *Handler) mcpSettings(method string, params json.RawMessage) (any, *dbxp
 	if !ok {
 		return nil, authRequired("缺少连接信息")
 	}
-	state, policyErr := loadPolicy(connectionID)
-	if policyErr != nil {
-		return nil, policyErr
-	}
 	switch method {
 	case "zentao/audit":
-		return map[string]any{"entries": state.Entries}, nil
+		entries, auditErr := loadAudit(connectionID)
+		if auditErr != nil {
+			return nil, auditErr
+		}
+		return map[string]any{"entries": entries}, nil
 	case "mcp/settings/set":
-		state, policyErr = updatePolicy(connectionID, values, session.Config.ReadOnly)
+		state, policyErr := updatePolicy(connectionID, values, session.Config.ReadOnly)
 		if policyErr != nil {
 			return nil, policyErr
 		}
+		return settingsPayload(state, session.Config.ReadOnly), nil
+	}
+	state, policyErr := loadPolicy(connectionID)
+	if policyErr != nil {
+		return nil, policyErr
 	}
 	return settingsPayload(state, session.Config.ReadOnly), nil
 }

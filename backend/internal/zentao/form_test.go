@@ -70,12 +70,12 @@ func TestParseFormMissingMarker(t *testing.T) {
 
 func TestParseBuildOptionsFiltersAndSorts(t *testing.T) {
 	data := json.RawMessage(`{"builds":{
-	  "4":{"id":"4","product":"16","project":"1421","name":"B4","builder":"qa","date":"2026-01-01","stories":"10,11,"},
-	  "7":{"id":"7","product":"17","project":"1421","name":"B7"},
-	  "9":{"id":"9","product":"16","project":"1421","name":"B9"},
-	  "11":{"id":"11","product":"16","project":"999","name":"B11"}
+	  "4":{"id":"4","product":"1001","project":"4003","name":"B4","builder":"qa","date":"2026-01-01","stories":"10,11,"},
+	  "7":{"id":"7","product":"1002","project":"4003","name":"B7"},
+	  "9":{"id":"9","product":"1001","project":"4003","name":"B9"},
+	  "11":{"id":"11","product":"1001","project":"999","name":"B11"}
 	}}`)
-	builds, err := parseBuildOptions(data, 16, 1421)
+	builds, err := parseBuildOptions(data, 1001, 4003)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,8 +88,8 @@ func TestParseBuildOptionsFiltersAndSorts(t *testing.T) {
 }
 
 func TestParseBuildOptionsAcceptsArray(t *testing.T) {
-	data := json.RawMessage(`{"builds":[{"id":1,"product":16,"project":1421,"name":"A"}]}`)
-	builds, err := parseBuildOptions(data, 16, 1421)
+	data := json.RawMessage(`{"builds":[{"id":1,"product":1001,"project":4003,"name":"A"}]}`)
+	builds, err := parseBuildOptions(data, 1001, 4003)
 	if err != nil || len(builds) != 1 || builds[0].Label != "A" {
 		t.Fatalf("%v %+v", err, builds)
 	}

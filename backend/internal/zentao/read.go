@@ -749,6 +749,10 @@ func (s *Session) ExportBugsCSV(ctx context.Context, query BugQuery, limit int) 
 }
 
 func csvField(value string) string {
+	// 防止 Excel/WPS 把以公式前缀开头的单元格当公式执行（CWE-1236）。
+	if value != "" && strings.ContainsRune("=+-@\t\r", rune(value[0])) {
+		value = "'" + value
+	}
 	if strings.ContainsAny(value, ",\"\r\n") {
 		return "\"" + strings.ReplaceAll(value, "\"", "\"\"") + "\""
 	}
@@ -1038,8 +1042,8 @@ func (s *Session) ProjectStories(ctx context.Context, query ProjectStoryQuery) (
 		result.Items = append(result.Items, story)
 	}
 	sort.Slice(result.Items, func(i, j int) bool {
-		if orderBy == "order_desc" || orderBy == "order_asc" {
-			return result.Items[i].ID > result.Items[j].ID
+		if orderBy == "order_asc" {
+			return result.Items[i].ID < result.Items[j].ID
 		}
 		return result.Items[i].ID > result.Items[j].ID
 	})

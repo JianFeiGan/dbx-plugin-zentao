@@ -400,9 +400,7 @@ func (s *Session) CreateTestTask(ctx context.Context, input CreateTestTaskInput)
 	}
 	path := fmt.Sprintf("testtask-create-%d.html?onlyBody=yes", input.ProductID)
 	result, err := s.postAction(ctx, path, form)
-	if err == nil && result.BugID == 0 {
-		// Test tasks do not expose a locate id in every response; leave it zero.
-	}
+	// Test tasks do not expose a locate id in every response; leave it zero.
 	return result, err
 }
 

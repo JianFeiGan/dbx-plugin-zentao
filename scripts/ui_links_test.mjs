@@ -47,13 +47,13 @@ const linkWith = (url) => {
 
 // 1. 渲染准备：相对地址补成绝对，href 保留（悬停能看到、右键能复制）
 const box = document.createElement("div");
-box.innerHTML = '<a href="/pro/story-view-23394-1-project-1432.html">需求</a>' +
+box.innerHTML = '<a href="/pro/story-view-7001-1-project-4002.html">需求</a>' +
   '<a href="https://other.example/x">外链</a><a href="#sec">锚点</a>' +
   '<a href="/pro/%E9%9C%80%E6%B1%82.md">中文名</a><a>没有 href</a>';
 api.prepareLinks(box);
 const links = [...box.querySelectorAll("a")];
 check("站内相对路径补成绝对",
-  links[0].getAttribute("href") === "https://zentao.example.com/pro/story-view-23394-1-project-1432.html",
+  links[0].getAttribute("href") === "https://zentao.example.com/pro/story-view-7001-1-project-4002.html",
   links[0].outerHTML);
 check("href 保留", links[0].hasAttribute("href"), links[0].outerHTML);
 check("绝对外链保持不动", links[1].getAttribute("href") === "https://other.example/x", links[1].outerHTML);
@@ -65,13 +65,13 @@ check("无 href 不报错", links[4].getAttribute("href") === null);
 
 // 1.5 步骤里的图片：相对路径补全，加载失败时由 sidecar 代取
 const media = document.createElement("div");
-media.innerHTML = '<img src="/pro/file-read-74333.png"><img src="https://a.example/x.png">';
+media.innerHTML = '<img src="/pro/file-read-8001.png"><img src="https://a.example/x.png">';
 api.prepareLinks(media);
 const [local, remote] = [...media.querySelectorAll("img")];
 check("图片相对路径补成绝对",
-  local.getAttribute("src") === "https://zentao.example.com/pro/file-read-74333.png",
+  local.getAttribute("src") === "https://zentao.example.com/pro/file-read-8001.png",
   local.outerHTML);
-check("图片记录代取路径", local.dataset.path === "/pro/file-read-74333.png", local.dataset.path);
+check("图片记录代取路径", local.dataset.path === "/pro/file-read-8001.png", local.dataset.path);
 check("绝对图片保持不动", remote.getAttribute("src") === "https://a.example/x.png" && !remote.dataset.path,
   remote.outerHTML);
 local.dispatchEvent(new window.Event("error"));

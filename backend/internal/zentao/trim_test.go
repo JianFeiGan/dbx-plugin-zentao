@@ -9,7 +9,7 @@ import (
 
 func TestTrimBugDropsSensitiveAndUnknown(t *testing.T) {
 	raw := map[string]any{
-		"id":           "24377",
+		"id":           "2001",
 		"title":        "登录页报错",
 		"password":     "hash",
 		"steps":        "<p>复现</p>",
@@ -19,7 +19,7 @@ func TestTrimBugDropsSensitiveAndUnknown(t *testing.T) {
 		"assignedTo":   "dev1",
 	}
 	bug := TrimBug(raw)
-	if bug.ID != 24377 || bug.Severity != 3 || bug.Pri != 2 || bug.AssignedTo != "dev1" {
+	if bug.ID != 2001 || bug.Severity != 3 || bug.Pri != 2 || bug.AssignedTo != "dev1" {
 		t.Fatalf("%+v", bug)
 	}
 	encoded, _ := json.Marshal(bug)
@@ -44,9 +44,9 @@ func TestParsePager(t *testing.T) {
 
 func TestBuildModules(t *testing.T) {
 	modules := BuildModules(map[string]string{
-		"2752": "/PA_产品运营",
-		"5078": "/PA_产品运营/产品运营系统",
-		"5079": "/PA_产品运营/产品运营系统/PA专区",
+		"6004": "/示例产品线",
+		"6002": "/示例产品线/示例系统",
+		"6003": "/示例产品线/示例系统/示例专区",
 	})
 	if len(modules) != 3 {
 		t.Fatalf("%+v", modules)
@@ -55,20 +55,20 @@ func TestBuildModules(t *testing.T) {
 	for _, module := range modules {
 		byID[module.ID] = module
 	}
-	if byID[5079].Name != "PA专区" || byID[5079].Parent != 5078 {
-		t.Fatalf("%+v", byID[5079])
+	if byID[6003].Name != "示例专区" || byID[6003].Parent != 6002 {
+		t.Fatalf("%+v", byID[6003])
 	}
-	if byID[2752].Parent != 0 {
-		t.Fatalf("%+v", byID[2752])
+	if byID[6004].Parent != 0 {
+		t.Fatalf("%+v", byID[6004])
 	}
 }
 
 func TestTrimTasksSortsByIDDesc(t *testing.T) {
 	tasks := TrimTasks(map[string]map[string]any{
-		"16251": {"id": "16251", "name": "b"},
-		"16253": {"id": "16253", "name": "a"},
+		"3000": {"id": "3000", "name": "b"},
+		"3001": {"id": "3001", "name": "a"},
 	})
-	if len(tasks) != 2 || tasks[0].ID != 16253 {
+	if len(tasks) != 2 || tasks[0].ID != 3001 {
 		t.Fatalf("%+v", tasks)
 	}
 }

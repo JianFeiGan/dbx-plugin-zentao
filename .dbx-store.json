@@ -16,8 +16,7 @@
   "source": "https://github.com/JianFeiGan/dbx-plugin-zentao",
   "homepage": "https://github.com/JianFeiGan/dbx-plugin-zentao",
   "license": "Apache-2.0",
-  "mcpTools": true,
-  "releaseNotes": "0.17.0: 首个公开版本。功能与内部版 0.16.2 一致（37 个 MCP 工具：22 只读 + 15 写；工作台、富文本、SSO 免密登录），发布前清理内网默认值与个人信息：插件 ID 改为 io.github.jianfeigan.zentao，SSO 登录中心地址改为必填、不再带默认值，移除按内网域名声明的 openUrl 权限（站内链接退化为复制链接）。",
+  "releaseNotes": "0.17.1: 安全加固与合规修复。CSV 导出防公式注入；MCP 权限设置与调用记录分离存储并加锁，避免并发覆盖权限；只读连接不允许被调用方放宽；HTTP 跳转限制同源；富文本插入链接正确转义；测试夹具与文档移除实例相关标识。0.17.0: 首个公开版本，含工作台、富文本与 37 个 MCP 工具（22 只读 + 15 写，写工具需按连接单独授权）。",
   "localizations": {
     "zh-CN": {
       "name": "禅道 Pro (MCP)",

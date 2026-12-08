@@ -1039,12 +1039,20 @@ function buildRichText(field) {
     promptRow.hidden = true;
     promptInput.value = "";
     if (!url) return;
+    if (!/^https?:\/\//i.test(url)) {
+      showToast("仅支持 http(s) 链接");
+      return;
+    }
     const text = editor.ownerDocument.getSelection().toString();
     editor.focus();
     if (text) {
       document.execCommand("createLink", false, url);
     } else {
-      document.execCommand("insertHTML", false, `<a href="${url.replace(/"/g, "&quot;")}">${url}</a>`);
+      // 用 DOM 组装锚点再取 outerHTML，链接文字与属性都会被正确转义。
+      const anchor = editor.ownerDocument.createElement("a");
+      anchor.href = url;
+      anchor.textContent = url;
+      document.execCommand("insertHTML", false, anchor.outerHTML);
     }
     syncFromEditor();
   };

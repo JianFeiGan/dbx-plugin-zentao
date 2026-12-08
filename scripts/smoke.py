@@ -17,49 +17,49 @@ def envelope(inner):
 
 PROFILE = {"user": {"id": "410", "account": "qa", "realname": "QA", "password": "leak"}}
 PRODUCTS = {
-    "products": {"16": "PA_ITBP", "32": "AIX"},
-    "productStats": [{"id": "16", "code": "pa", "status": "normal"},
-                     {"id": "32", "code": "aix", "status": "normal"}],
+    "products": {"1001": "示例产品", "1002": "示例产品二"},
+    "productStats": [{"id": "1001", "code": "demo", "status": "normal"},
+                     {"id": "1002", "code": "demo2", "status": "normal"}],
     "pager": {"recTotal": 2, "recPerPage": 20, "pageTotal": 1, "pageID": 1},
 }
 BUGS = {
     "bugs": [
-        {"id": "24377", "product": "16", "module": "8383", "title": "列表深分页异常",
+        {"id": "2001", "product": "1001", "module": "6001", "title": "列表深分页异常",
          "severity": "3", "pri": "2", "status": "active", "assignedTo": "dev1",
          "openedBy": "qa", "openedDate": "2026-11-25 20:32:26", "password": "leak"},
-        {"id": "24378", "product": "16", "title": "第二页数据", "severity": "1", "pri": "1",
+        {"id": "2002", "product": "1001", "title": "第二页数据", "severity": "1", "pri": "1",
          "status": "resolved", "assignedTo": "dev2", "openedBy": "qa",
          "openedDate": "2026-11-26 09:00:00"},
     ],
     "users": {"qa": "QA", "dev1": "开发一"},
-    "modules": {"8383": "/PA/fitment管理"},
+    "modules": {"6001": "/demo/示例模块"},
     "pager": {"recTotal": 355, "recPerPage": 20, "pageTotal": 18, "pageID": 1},
-    "productName": "PA_ITBP",
+    "productName": "示例产品",
 }
 TASKS = {
-    "tasks": {"16253": {"id": "16253", "name": "V1.0 回归", "product": "16",
+    "tasks": {"3001": {"id": "3001", "name": "示例测试单", "product": "1001",
                         "owner": "qa", "pri": "2", "begin": "2026-11-27",
                         "end": "2026-12-18", "status": "wait"}},
     "pager": {"recTotal": 1, "recPerPage": 20, "pageTotal": 1, "pageID": 1},
-    "productName": "PA_ITBP",
+    "productName": "示例产品",
 }
 MY_TASKS = {
-    "tasks": [{"id": "16194", "name": "【前端】fitment -优化", "product": "16",
+    "tasks": [{"id": "3002", "name": "【前端】示例 -优化", "product": "1001",
                "owner": "qa", "pri": "1", "begin": "2026-11-20", "end": "2026-11-21",
-               "status": "doing", "project": "1431", "build": "18995",
-               "projectName": "独立站_20261102_1130", "buildName": "1022版本-fitment页面"}],
+               "status": "doing", "project": "4001", "build": "5001",
+               "projectName": "示例迭代", "buildName": "示例版本"}],
     "users": {"qa": "QA"},
     "pager": {"recTotal": 8, "recPerPage": 20, "pageTotal": 1, "pageID": 1},
 }
 BUG_DETAIL = {
-    "bug": {"id": "24377", "title": "列表深分页异常", "severity": "3", "pri": "2",
+    "bug": {"id": "2001", "title": "列表深分页异常", "severity": "3", "pri": "2",
             "status": "active", "assignedTo": "dev1", "openedBy": "qa",
             "openedDate": "2026-11-25 20:32:26", "steps": "<p>复现步骤</p>"},
     "users": {"qa": "QA"},
     "actions": {"1": {"id": "1", "actor": "qa", "action": "创建",
                       "date": "2026-11-25 20:32:26", "comment": ""}},
-    "modulePath": [{"id": "8383", "name": "fitment管理", "parent": "0", "path": "/PA"}],
-    "productName": "PA_ITBP",
+    "modulePath": [{"id": "6001", "name": "示例模块", "parent": "0", "path": "/demo"}],
+    "productName": "示例产品",
 }
 
 
@@ -96,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             body = envelope({"runs": [], "pager": {"recTotal": 0, "recPerPage": 20,
                                                    "pageTotal": 0, "pageID": 1}})
         elif path.startswith("testtask-view-"):
-            body = envelope({"task": {"id": "16253", "name": "V1.0 回归", "status": "wait"},
+            body = envelope({"task": {"id": "3001", "name": "示例测试单", "status": "wait"},
                              "users": {"qa": "QA"},
                              "stories": [{"id": "1", "title": "需求一"}],
                              "bugs": []})
@@ -160,32 +160,32 @@ def main():
     assert products["total"] == 2 and len(products["items"]) == 2, products
     print("products:", json.dumps(products, ensure_ascii=False))
 
-    bugs = call("zentao/bugs", {"connectionId": "conn-1", "productId": 16,
+    bugs = call("zentao/bugs", {"connectionId": "conn-1", "productId": 1001,
                                 "browseType": "all", "page": 1, "pageSize": 20})
     assert bugs["total"] == 355 and len(bugs["items"]) == 2, bugs
     assert "leak" not in json.dumps(bugs), "password leaked in bugs"
     print("bugs:", bugs["total"], [item["id"] for item in bugs["items"]])
 
-    detail = call("zentao/bug", {"connectionId": "conn-1", "bugId": 24377})
-    assert detail["bug"]["id"] == 24377 and detail["actions"], detail
+    detail = call("zentao/bug", {"connectionId": "conn-1", "bugId": 2001})
+    assert detail["bug"]["id"] == 2001 and detail["actions"], detail
     print("bug:", detail["bug"]["title"], "actions:", len(detail["actions"]))
 
-    tasks = call("zentao/testtasks", {"connectionId": "conn-1", "productId": 16})
+    tasks = call("zentao/testtasks", {"connectionId": "conn-1", "productId": 1001})
     assert tasks["total"] == 1, tasks
     print("testtasks:", json.dumps(tasks["items"], ensure_ascii=False))
 
-    task_detail = call("zentao/testtask", {"connectionId": "conn-1", "taskId": 16253})
-    assert task_detail["task"]["id"] == 16253 and task_detail["stories"], task_detail
+    task_detail = call("zentao/testtask", {"connectionId": "conn-1", "taskId": 3001})
+    assert task_detail["task"]["id"] == 3001 and task_detail["stories"], task_detail
     print("testtask detail: stories", len(task_detail["stories"]))
 
-    cases = call("zentao/testtask/cases", {"connectionId": "conn-1", "taskId": 16253,
+    cases = call("zentao/testtask/cases", {"connectionId": "conn-1", "taskId": 3001,
                                            "page": 1, "pageSize": 20})
     assert cases["total"] == 0, cases
-    assert seen_paths[-1] == "testtask-cases-16253-all-0-id_desc-0-20-1.json", seen_paths[-1]
+    assert seen_paths[-1] == "testtask-cases-3001-all-0-id_desc-0-20-1.json", seen_paths[-1]
     print("cases path:", seen_paths[-1])
 
     mine = call("zentao/my-testtasks", {"connectionId": "conn-1", "scope": "open"})
-    assert mine["total"] == 8 and mine["items"][0]["id"] == 16194, mine
+    assert mine["total"] == 8 and mine["items"][0]["id"] == 3002, mine
     assert seen_paths[-1] == "my-testtask-wait-id_desc-0-20-1.json", seen_paths[-1]
     print("my testtasks:", seen_paths[-1], "ids", [t["id"] for t in mine["items"]])
 
@@ -199,7 +199,7 @@ def main():
     print("mcp tools:", len(served), "match manifest")
 
     mcp_call = call("mcp/call", {"tool": "list_bugs",
-                                 "arguments": {"productId": 16, "pageSize": 20},
+                                 "arguments": {"productId": 1001, "pageSize": 20},
                                  "lifecycle": connection})
     content = mcp_call["content"][0]["text"]
     assert json.loads(content)["total"] == 355, content

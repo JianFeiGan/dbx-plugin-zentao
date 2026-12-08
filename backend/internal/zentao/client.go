@@ -121,9 +121,24 @@ func NewClientFromURL(base string, cfg Config) (*Client, error) {
 		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in for self-signed intranet certs
 	}
 	return &Client{
-		base:          parsed,
-		cfg:           cfg,
-		http:          &http.Client{Jar: jar, Timeout: timeout, Transport: transport},
+		base: parsed,
+		cfg:  cfg,
+		http: &http.Client{
+			Jar:       jar,
+			Timeout:   timeout,
+			Transport: transport,
+			// 只允许同源跳转：禅道的登录跳转都在同一站点，跨站跳转只可能是
+			// 被篡改的响应，跟随会把 sidecar 的访问能力带去其他地址。
+			CheckRedirect: func(request *http.Request, via []*http.Request) error {
+				if len(via) >= 10 {
+					return fmt.Errorf("%w: 跳转次数过多", ErrUpstream)
+				}
+				if request.URL.Host != parsed.Host || request.URL.Scheme != parsed.Scheme {
+					return fmt.Errorf("%w: 拒绝跨站跳转", ErrUpstream)
+				}
+				return nil
+			},
+		},
 		sessionCookie: cfg.SessionCookie,
 	}, nil
 }
@@ -155,7 +170,7 @@ func (c *Client) urlFor(path string) string {
 	return clone.String()
 }
 
-// Get fetches a PATH_INFO path such as "bug-view-24377.json".
+// Get fetches a PATH_INFO path such as "bug-view-2001.json".
 func (c *Client) Get(ctx context.Context, path string) (json.RawMessage, error) {
 	body, err := c.getRaw(ctx, path)
 	if err != nil {

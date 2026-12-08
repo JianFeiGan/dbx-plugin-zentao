@@ -24,9 +24,9 @@ func myTasksServer(t *testing.T, seenPath *string) *httptest.Server {
 		}
 		*seenPath = r.URL.Path
 		io.WriteString(w, envelopeJSON(`{
-			"tasks":[{"id":"16194","name":"【前端】fitment  -优化","status":"doing","owner":"demo-user",
-			          "begin":"2026-11-20","end":"2026-11-21","project":"1431","build":"18995",
-			          "projectName":"独立站_20261102_1130","buildName":"1022版本-fitment页面"}],
+			"tasks":[{"id":"3002","name":"【前端】示例  -优化","status":"doing","owner":"demo-user",
+			          "begin":"2026-11-20","end":"2026-11-21","project":"4001","build":"5001",
+			          "projectName":"示例迭代","buildName":"示例版本"}],
 			"users":{"demo-user":"示例用户"},
 			"pager":{"recTotal":8,"recPerPage":20,"pageTotal":1,"pageID":1}
 		}`))
@@ -54,7 +54,7 @@ func TestMyTestTasksUsesMyView(t *testing.T) {
 	if seen != "/my-testtask-wait-id_desc-0-20-1.json" {
 		t.Fatalf("path = %s", seen)
 	}
-	if len(page.Items) != 1 || page.Items[0].ID != 16194 {
+	if len(page.Items) != 1 || page.Items[0].ID != 3002 {
 		t.Fatalf("items = %+v", page.Items)
 	}
 	if page.Total != 8 {

@@ -773,6 +773,12 @@ func (h *Handler) sessionForLifecycle(lifecycle json.RawMessage) (*zentao.Sessio
 	}
 	cfg := payload.config()
 	if session, ok := h.store.Get(payload.Connection.ID); ok {
+		// 已建立的只读会话不能被"省略 read_only"的调用方悄悄放宽：
+		// 生命周期没有显式关闭只读时，沿用已建立的只读设置；显式 false 视为
+		// 连接配置的正式变更，允许重建。
+		if session.Config.ReadOnly && !cfg.ReadOnly && !payload.readOnlyExplicit() {
+			cfg.ReadOnly = true
+		}
 		if sameConnection(session.Config, cfg) {
 			return session, nil
 		}

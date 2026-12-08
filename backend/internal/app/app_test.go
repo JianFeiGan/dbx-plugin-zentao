@@ -121,7 +121,7 @@ func TestListBugsUsesPathInfo(t *testing.T) {
 			return
 		}
 		gotPath = r.URL.Path
-		io.WriteString(w, `{"status":"success","data":"{\"bugs\":[{\"id\":\"1\",\"title\":\"t\",\"severity\":\"3\",\"pri\":\"2\",\"status\":\"active\",\"password\":\"leak\"}],\"users\":{\"qa\":\"QA\"},\"pager\":{\"recTotal\":355,\"recPerPage\":20,\"pageTotal\":18,\"pageID\":1},\"productName\":\"PA_ITBP\"}"}`)
+		io.WriteString(w, `{"status":"success","data":"{\"bugs\":[{\"id\":\"1\",\"title\":\"t\",\"severity\":\"3\",\"pri\":\"2\",\"status\":\"active\",\"password\":\"leak\"}],\"users\":{\"qa\":\"QA\"},\"pager\":{\"recTotal\":355,\"recPerPage\":20,\"pageTotal\":18,\"pageID\":1},\"productName\":\"示例产品\"}"}`)
 	}))
 	defer server.Close()
 
@@ -173,7 +173,7 @@ func TestTestTasksPath(t *testing.T) {
 			return
 		}
 		gotPath = r.URL.Path
-		io.WriteString(w, `{"status":"success","data":"{\"tasks\":{\"16253\":{\"id\":\"16253\",\"name\":\"V1\"}},\"pager\":{\"recTotal\":8,\"recPerPage\":20,\"pageTotal\":1,\"pageID\":1},\"productName\":\"PA_ITBP\"}"}`)
+		io.WriteString(w, `{"status":"success","data":"{\"tasks\":{\"3001\":{\"id\":\"3001\",\"name\":\"V1\"}},\"pager\":{\"recTotal\":8,\"recPerPage\":20,\"pageTotal\":1,\"pageID\":1},\"productName\":\"示例产品\"}"}`)
 	}))
 	defer server.Close()
 
@@ -299,7 +299,7 @@ func TestMCPCallReturnsCallToolResult(t *testing.T) {
 			io.WriteString(w, profilePage())
 			return
 		}
-		io.WriteString(w, `{"status":"success","data":"{\"products\":{\"16\":\"PA_ITBP\"},\"productStats\":[{\"id\":\"16\",\"code\":\"pa\",\"status\":\"normal\"}],\"pager\":{\"recTotal\":1,\"recPerPage\":20,\"pageTotal\":1,\"pageID\":1}}"}`)
+		io.WriteString(w, `{"status":"success","data":"{\"products\":{\"1001\":\"示例产品\"},\"productStats\":[{\"id\":\"1001\",\"code\":\"demo\",\"status\":\"normal\"}],\"pager\":{\"recTotal\":1,\"recPerPage\":20,\"pageTotal\":1,\"pageID\":1}}"}`)
 	}))
 	defer server.Close()
 
@@ -402,10 +402,10 @@ func TestCaseRunsPathAndPrefetch(t *testing.T) {
 	handler := New()
 	connectTo(t, handler, server.URL)
 	if _, pluginErr := handler.Handle(requestContext, "zentao/testtask/cases",
-		[]byte(`{"connectionId":"c1","taskId":16253,"page":2,"pageSize":20}`), nil); pluginErr != nil {
+		[]byte(`{"connectionId":"c1","taskId":3001,"page":2,"pageSize":20}`), nil); pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
-	if len(paths) != 2 || paths[0] != "/testtask-cases-16253-all-0-id_desc-0-20-1.json" || paths[1] != "/testtask-cases-16253-all-0-id_desc-0-20-2.json" {
+	if len(paths) != 2 || paths[0] != "/testtask-cases-3001-all-0-id_desc-0-20-1.json" || paths[1] != "/testtask-cases-3001-all-0-id_desc-0-20-2.json" {
 		t.Fatalf("%v", paths)
 	}
 }
@@ -566,8 +566,8 @@ func TestCreateBugPostsForm(t *testing.T) {
 	handler := New()
 	connectionID := connectWritable(t, handler, server.URL)
 	value, pluginErr := handler.Handle(requestContext, "zentao/bug/create", []byte(`{
-		"connectionId":"`+connectionID+`","productId":16,"title":"新 Bug","severity":3,"pri":2,
-		"type":"codeerror","steps":"步骤","moduleId":2752,"projectId":1421,"os":"codeerr","openedBuild":"trunk"}`), nil)
+		"connectionId":"`+connectionID+`","productId":1001,"title":"新 Bug","severity":3,"pri":2,
+		"type":"codeerror","steps":"步骤","moduleId":6004,"projectId":4003,"os":"codeerr","openedBuild":"trunk"}`), nil)
 	if pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
@@ -575,10 +575,10 @@ func TestCreateBugPostsForm(t *testing.T) {
 	if !result.OK || result.BugID != 24999 {
 		t.Fatalf("%+v", result)
 	}
-	if path != "/bug-create-16-0-2752.html" || query != "onlyBody=yes" {
+	if path != "/bug-create-1001-0-6004.html" || query != "onlyBody=yes" {
 		t.Fatalf("path=%s query=%s", path, query)
 	}
-	for _, want := range []string{"product=16", "module=2752", "project=1421", "severity=3", "pri=2", "type=codeerror", "openedBuild%5B%5D=trunk", "title=%E6%96%B0+Bug"} {
+	for _, want := range []string{"product=1001", "module=6004", "project=4003", "severity=3", "pri=2", "type=codeerror", "openedBuild%5B%5D=trunk", "title=%E6%96%B0+Bug"} {
 		if !strings.Contains(form, want) {
 			t.Fatalf("form missing %s: %s", want, form)
 		}
@@ -689,6 +689,42 @@ func TestMCPWriteHonoursReadOnly(t *testing.T) {
 	}
 }
 
+func TestMCPReadOnlySurvivesLifecycleWithoutFlag(t *testing.T) {
+	var posts int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			posts++
+			io.WriteString(w, `{"result":"success","locate":"/pro/bug-view-1.html"}`)
+			return
+		}
+		io.WriteString(w, profilePage())
+	}))
+	defer server.Close()
+	parsed, _ := url.Parse(server.URL)
+	hostPort := fmt.Sprintf(`"host":%q,"port":%s`, parsed.Hostname(), parsed.Port())
+	connectPayload := fmt.Sprintf(`{"connection":{"id":"m2",%s,"external_config":{"scheme":"http","base_path":"","auth_mode":"cookie","read_only":true},"connection_secrets":{"session_cookie":"test-sid"}},"runtime":{"host":%q,"port":%s}}`,
+		hostPort, parsed.Hostname(), parsed.Port())
+	handler := New()
+	if _, pluginErr := handler.Handle(requestContext, "connection/connect", []byte(connectPayload), nil); pluginErr != nil {
+		t.Fatalf("%+v", pluginErr)
+	}
+	// 生命周期省略 read_only：不得把已建立的只读连接放宽为可写。
+	lifecycle := fmt.Sprintf(`{"connection":{"id":"m2",%s,"external_config":{"scheme":"http","base_path":"","auth_mode":"cookie"},"connection_secrets":{"session_cookie":"test-sid"}},"runtime":{"host":%q,"port":%s}}`,
+		hostPort, parsed.Hostname(), parsed.Port())
+	params := `{"tool":"close_bug","arguments":{"bugId":1,"comment":"x"},"lifecycle":` + lifecycle + `}`
+	value, pluginErr := handler.Handle(requestContext, "mcp/call", []byte(params), nil)
+	if pluginErr != nil {
+		t.Fatalf("%+v", pluginErr)
+	}
+	result := value.(map[string]any)
+	if result["isError"] != true || !strings.Contains(result["content"].([]map[string]any)[0]["text"].(string), "forbidden") {
+		t.Fatalf("%+v", result)
+	}
+	if posts != 0 {
+		t.Fatalf("read-only MCP write posted %d times", posts)
+	}
+}
+
 func TestCreateTestTaskPostsForm(t *testing.T) {
 	var path, form string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -705,15 +741,15 @@ func TestCreateTestTaskPostsForm(t *testing.T) {
 	handler := New()
 	connectionID := connectWritable(t, handler, server.URL)
 	_, pluginErr := handler.Handle(requestContext, "zentao/testtask/create", []byte(`{
-		"connectionId":"`+connectionID+`","productId":16,"projectId":1432,"buildId":19057,
+		"connectionId":"`+connectionID+`","productId":1001,"projectId":4002,"buildId":5002,
 		"name":"V1 回归","begin":"2026-12-01","end":"2026-12-10","owner":"demo-user","pri":2}`), nil)
 	if pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
-	if path != "/testtask-create-16.html" {
+	if path != "/testtask-create-1001.html" {
 		t.Fatalf("path=%s", path)
 	}
-	for _, want := range []string{"product=16", "project=1432", "build=19057", "name=V1+%E5%9B%9E%E5%BD%92", "begin=2026-12-01", "end=2026-12-10"} {
+	for _, want := range []string{"product=1001", "project=4002", "build=5002", "name=V1+%E5%9B%9E%E5%BD%92", "begin=2026-12-01", "end=2026-12-10"} {
 		if !strings.Contains(form, want) {
 			t.Fatalf("form missing %s: %s", want, form)
 		}
@@ -734,12 +770,12 @@ func TestEditTestTaskPostsForm(t *testing.T) {
 	handler := New()
 	connectionID := connectWritable(t, handler, server.URL)
 	_, pluginErr := handler.Handle(requestContext, "zentao/testtask/edit", []byte(`{
-		"connectionId":"`+connectionID+`","taskId":16233,"productId":16,"projectId":1432,"buildId":19037,
+		"connectionId":"`+connectionID+`","taskId":3003,"productId":1001,"projectId":4002,"buildId":5003,
 		"name":"改名","begin":"2026-11-30","end":"2026-12-01","status":"done","owner":"demo-user","pri":1}`), nil)
 	if pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
-	if path != "/testtask-edit-16233.html" {
+	if path != "/testtask-edit-3003.html" {
 		t.Fatalf("path=%s", path)
 	}
 }
@@ -772,21 +808,21 @@ func TestSearchPostsWords(t *testing.T) {
 		path = r.URL.Path
 		body, _ := io.ReadAll(r.Body)
 		form = string(body)
-		io.WriteString(w, `{"status":"success","data":"{\"results\":{\"1\":{\"objectType\":\"bug\",\"objectID\":\"24353\",\"title\":\"<span>fitment</span> 问题\"}},\"pager\":{\"recTotal\":149,\"recPerPage\":10,\"pageTotal\":15,\"pageID\":1}}"}`)
+		io.WriteString(w, `{"status":"success","data":"{\"results\":{\"1\":{\"objectType\":\"bug\",\"objectID\":\"2003\",\"title\":\"<span>示例</span> 问题\"}},\"pager\":{\"recTotal\":149,\"recPerPage\":10,\"pageTotal\":15,\"pageID\":1}}"}`)
 	}))
 	defer server.Close()
 	handler := New()
 	connectionID := connectTo(t, handler, server.URL)
 	value, pluginErr := handler.Handle(requestContext, "zentao/search",
-		[]byte(`{"connectionId":"`+connectionID+`","keyword":"fitment"}`), nil)
+		[]byte(`{"connectionId":"`+connectionID+`","keyword":"demo"}`), nil)
 	if pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
-	if path != "/search-index.json" || !strings.Contains(form, "words=fitment") || !strings.Contains(form, "type=bug") {
+	if path != "/search-index.json" || !strings.Contains(form, "words=demo") || !strings.Contains(form, "type=bug") {
 		t.Fatalf("path=%s form=%s", path, form)
 	}
 	result := value.(zentao.ListResult[zentao.SearchItem])
-	if result.Total != 149 || len(result.Items) != 1 || result.Items[0].ID != 24353 {
+	if result.Total != 149 || len(result.Items) != 1 || result.Items[0].ID != 2003 {
 		t.Fatalf("%+v", result)
 	}
 	if strings.Contains(result.Items[0].Title, "<span>") {
@@ -800,7 +836,7 @@ func TestExportBugsCSV(t *testing.T) {
 			io.WriteString(w, profilePage())
 			return
 		}
-		io.WriteString(w, `{"status":"success","data":"{\"bugs\":[{\"id\":\"1\",\"title\":\"a,b\",\"severity\":\"3\",\"pri\":\"2\",\"status\":\"active\"},{\"id\":\"2\",\"title\":\"plain\",\"severity\":\"1\",\"status\":\"closed\"}],\"pager\":{\"recTotal\":2,\"recPerPage\":100,\"pageTotal\":1,\"pageID\":1}}"}`)
+		io.WriteString(w, `{"status":"success","data":"{\"bugs\":[{\"id\":\"1\",\"title\":\"a,b\",\"severity\":\"3\",\"pri\":\"2\",\"status\":\"active\"},{\"id\":\"2\",\"title\":\"plain\",\"severity\":\"1\",\"status\":\"closed\"},{\"id\":\"3\",\"title\":\"=1+1\",\"severity\":\"3\",\"status\":\"active\"}],\"pager\":{\"recTotal\":3,\"recPerPage\":100,\"pageTotal\":1,\"pageID\":1}}"}`)
 	}))
 	defer server.Close()
 	handler := New()
@@ -813,6 +849,10 @@ func TestExportBugsCSV(t *testing.T) {
 	csv := value.(map[string]any)["csv"].(string)
 	if !strings.Contains(csv, "ID,标题") || !strings.Contains(csv, `"a,b"`) || !strings.Contains(csv, "plain") {
 		t.Fatalf("csv=%q", csv)
+	}
+	// 公式前缀必须被中和，避免 Excel/WPS 打开时执行（CWE-1236）。
+	if !strings.Contains(csv, "'=1+1") {
+		t.Fatalf("formula not neutralised: csv=%q", csv)
 	}
 }
 
@@ -832,15 +872,15 @@ func TestEditBugPostsForm(t *testing.T) {
 	handler := New()
 	connectionID := connectWritable(t, handler, server.URL)
 	_, pluginErr := handler.Handle(requestContext, "zentao/bug/edit", []byte(`{
-		"connectionId":"`+connectionID+`","bugId":24392,"productId":16,"moduleId":8383,"projectId":1421,
+		"connectionId":"`+connectionID+`","bugId":2004,"productId":1001,"moduleId":6001,"projectId":4003,
 		"title":"新标题","severity":3,"pri":2,"type":"codeerror","status":"closed","steps":"步骤"}`), nil)
 	if pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
-	if path != "/bug-edit-24392.html" {
+	if path != "/bug-edit-2004.html" {
 		t.Fatalf("path=%s", path)
 	}
-	for _, want := range []string{"title=%E6%96%B0%E6%A0%87%E9%A2%98", "module=8383", "project=1421", "status=closed"} {
+	for _, want := range []string{"title=%E6%96%B0%E6%A0%87%E9%A2%98", "module=6001", "project=4003", "status=closed"} {
 		if !strings.Contains(form, want) {
 			t.Fatalf("form missing %s: %s", want, form)
 		}
@@ -884,7 +924,7 @@ func TestCreateBugRequiresOSAndBuild(t *testing.T) {
 	defer server.Close()
 	handler := New()
 	connectionID := connectWritable(t, handler, server.URL)
-	base := `{"connectionId":"` + connectionID + `","productId":16,"title":"t","severity":3,"pri":2,"type":"codeerror","steps":"s","moduleId":8383,"projectId":1421`
+	base := `{"connectionId":"` + connectionID + `","productId":1001,"title":"t","severity":3,"pri":2,"type":"codeerror","steps":"s","moduleId":6001,"projectId":4003`
 	// A type the instance does not know cannot supply os, so the write is refused.
 	unknownType := strings.Replace(base, `"type":"codeerror"`, `"type":"brand_new_type"`, 1)
 	if _, pluginErr := handler.Handle(requestContext, "zentao/bug/create", []byte(unknownType+`,"openedBuild":"trunk"}`), nil); pluginErr == nil || !strings.Contains(pluginErr.Message, "os") {
@@ -938,7 +978,7 @@ func TestCreateTestTaskRequiresOwner(t *testing.T) {
 	handler := New()
 	connectionID := connectWritable(t, handler, server.URL)
 	_, pluginErr := handler.Handle(requestContext, "zentao/testtask/create",
-		[]byte(`{"connectionId":"`+connectionID+`","productId":16,"projectId":1441,"buildId":19037,"name":"x","begin":"2026-12-01","end":"2026-12-02"}`), nil)
+		[]byte(`{"connectionId":"`+connectionID+`","productId":1001,"projectId":4004,"buildId":5003,"name":"x","begin":"2026-12-01","end":"2026-12-02"}`), nil)
 	if pluginErr == nil || !strings.Contains(pluginErr.Message, "owner") {
 		t.Fatalf("%+v", pluginErr)
 	}

@@ -35,7 +35,7 @@ func TestCreateBugNormalizesPlainSteps(t *testing.T) {
 	session := &Session{Client: client, Config: Config{AuthMode: "cookie", SessionCookie: "sid", ReadOnly: false}}
 
 	if _, err := session.CreateBug(context.Background(), CreateBugInput{
-		ProductID: 16, ModuleID: 8383, ProjectID: 1421, Title: "纯文本步骤",
+		ProductID: 1001, ModuleID: 6001, ProjectID: 4003, Title: "纯文本步骤",
 		Severity: 3, Pri: 1, Type: "config", OpenedBuild: "18941",
 		Steps: "1. 打开页面\n2. 点按钮\n\n期望：正常",
 	}); err != nil {
@@ -55,8 +55,8 @@ func TestConfigBaseURL(t *testing.T) {
 		{Config{Scheme: "https", Host: "zentao.example.com", Port: 443, BasePath: "/pro"}, "https://zentao.example.com/pro"},
 		{Config{Scheme: "https", Host: "zentao.example.com", BasePath: "/pro"}, "https://zentao.example.com/pro"},
 		{Config{Scheme: "https", Host: "zentao.example.com", Port: 8443, BasePath: "/pro"}, "https://zentao.example.com:8443/pro"},
-		{Config{Scheme: "http", Host: "10.0.0.9", Port: 80, BasePath: "/pro"}, "http://10.0.0.9/pro"},
-		{Config{Scheme: "http", Host: "10.0.0.9", Port: 8080, BasePath: "/pro"}, "http://10.0.0.9:8080/pro"},
+		{Config{Scheme: "http", Host: "192.0.2.9", Port: 80, BasePath: "/pro"}, "http://192.0.2.9/pro"},
+		{Config{Scheme: "http", Host: "192.0.2.9", Port: 8080, BasePath: "/pro"}, "http://192.0.2.9:8080/pro"},
 		{Config{Host: "zentao.example.com", BasePath: ""}, "https://zentao.example.com"},
 	}
 	for _, item := range cases {

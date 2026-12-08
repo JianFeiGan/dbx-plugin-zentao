@@ -8,6 +8,11 @@ import sys
 COOKIE = os.environ.get("ZENTAO_COOKIE", "")
 HOST = os.environ.get("ZENTAO_HOST", "zentao.example.com")
 BASE_PATH = os.environ.get("ZENTAO_BASE_PATH", "/pro")
+# 真实实例上的示例对象，按你的环境通过环境变量指定
+PRODUCT_ID = int(os.environ.get("ZENTAO_PRODUCT_ID", "1"))
+BUG_ID = int(os.environ.get("ZENTAO_BUG_ID", "1"))
+TESTTASK_ID = int(os.environ.get("ZENTAO_TESTTASK_ID", "1"))
+MODULE_NAME = os.environ.get("ZENTAO_MODULE_NAME", "")
 
 if not COOKIE:
     raise SystemExit("ZENTAO_COOKIE is required")
@@ -65,16 +70,16 @@ def main():
 
     products = call("zentao/products", {"connectionId": "real-1", "status": "noclosed", "pageSize": 50})
     names = {p["id"]: p["name"] for p in products["items"]}
-    assert 16 in names, products
-    print("products:", products["total"], "first:", names.get(16))
+    assert PRODUCT_ID in names, products
+    print("products:", products["total"], "first:", names.get(PRODUCT_ID))
 
-    bugs = call("zentao/bugs", {"connectionId": "real-1", "productId": 16,
+    bugs = call("zentao/bugs", {"connectionId": "real-1", "productId": PRODUCT_ID,
                                 "browseType": "unclosed", "page": 1, "pageSize": 20, "recTotal": 0})
     assert len(bugs["items"]) == 20, len(bugs["items"])
     print("bugs unclosed:", bugs["total"], "page", bugs["page"], "of", bugs["pageTotal"])
     assert "steps" not in json.dumps(bugs["items"][0]), "list leaked steps"
 
-    page2 = call("zentao/bugs", {"connectionId": "real-1", "productId": 16,
+    page2 = call("zentao/bugs", {"connectionId": "real-1", "productId": PRODUCT_ID,
                                  "browseType": "unclosed", "page": 2, "pageSize": 20,
                                  "recTotal": bugs["total"]})
     first_ids = {b["id"] for b in bugs["items"]}
@@ -82,46 +87,47 @@ def main():
     assert not (first_ids & second_ids), "page 2 repeats page 1"
     print("page 2 distinct ids:", len(second_ids))
 
-    all_bugs = call("zentao/bugs", {"connectionId": "real-1", "productId": 16,
+    all_bugs = call("zentao/bugs", {"connectionId": "real-1", "productId": PRODUCT_ID,
                                     "browseType": "all", "page": 1, "pageSize": 100})
     print("bugs all:", all_bugs["total"], "returned", len(all_bugs["items"]))
 
-    detail = call("zentao/bug", {"connectionId": "real-1", "bugId": 24377})
-    assert detail["bug"]["id"] == 24377 and detail["bug"]["steps"], detail["bug"].keys()
-    print("bug 24377:", detail["bug"]["status"], "steps", len(detail["bug"]["steps"]),
+    detail = call("zentao/bug", {"connectionId": "real-1", "bugId": BUG_ID})
+    assert detail["bug"]["id"] == BUG_ID and detail["bug"]["steps"], detail["bug"].keys()
+    print("bug %d:" % BUG_ID, detail["bug"]["status"], "steps", len(detail["bug"]["steps"]),
           "actions", len(detail["actions"]), "users", len(detail["users"]))
 
-    tasks = call("zentao/testtasks", {"connectionId": "real-1", "productId": 16,
+    tasks = call("zentao/testtasks", {"connectionId": "real-1", "productId": PRODUCT_ID,
                                       "scope": "local", "status": "totalStatus", "page": 1, "pageSize": 20})
     assert tasks["total"] > 0 and len(tasks["items"]) == 20, tasks["total"]
     products_in_tasks = {t["productId"] for t in tasks["items"]}
-    assert products_in_tasks == {16}, products_in_tasks
+    assert products_in_tasks == {PRODUCT_ID}, products_in_tasks
     print("testtasks:", tasks["total"], "page 1 items", len(tasks["items"]))
 
-    task = call("zentao/testtask", {"connectionId": "real-1", "taskId": 16253})
-    assert task["task"]["id"] == 16253, task
-    print("testtask 16253:", task["task"]["status"], "stories", len(task["stories"]),
+    task = call("zentao/testtask", {"connectionId": "real-1", "taskId": TESTTASK_ID})
+    assert task["task"]["id"] == TESTTASK_ID, task
+    print("testtask %d:" % TESTTASK_ID, task["task"]["status"], "stories", len(task["stories"]),
           "bugs", len(task["bugs"]))
 
-    cases = call("zentao/testtask/cases", {"connectionId": "real-1", "taskId": 16253,
+    cases = call("zentao/testtask/cases", {"connectionId": "real-1", "taskId": TESTTASK_ID,
                                            "browseType": "all", "page": 1, "pageSize": 20})
     print("cases:", cases["total"], "items", len(cases["items"]))
 
-    modules = call("zentao/modules", {"connectionId": "real-1", "productId": 16})
-    assert any(m["name"] == "fitment管理" for m in modules), len(modules)
+    modules = call("zentao/modules", {"connectionId": "real-1", "productId": PRODUCT_ID})
+    if MODULE_NAME:
+        assert any(m["name"] == MODULE_NAME for m in modules), len(modules)
     print("modules:", len(modules))
 
     tools = call("mcp/tools", {})
     print("mcp tools:", len(tools["tools"]))
 
     mcp = call("mcp/call", {"tool": "list_bugs",
-                            "arguments": {"productId": 16, "browseType": "unclosed", "pageSize": 5},
+                            "arguments": {"productId": PRODUCT_ID, "browseType": "unclosed", "pageSize": 5},
                             "lifecycle": connection})
     text = mcp["content"][0]["text"]
     assert json.loads(text)["total"] == bugs["total"], text[:200]
     print("mcp list_bugs total:", json.loads(text)["total"])
 
-    bad = raw_call("zentao/bugs", {"connectionId": "real-1", "productId": 16, "moduleId": "1-2"})
+    bad = raw_call("zentao/bugs", {"connectionId": "real-1", "productId": PRODUCT_ID, "moduleId": "1-2"})
     assert "error" in bad and "invalid_params" in bad["error"]["message"], bad
     print("invalid moduleId rejected")
 

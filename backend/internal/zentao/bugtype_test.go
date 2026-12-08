@@ -89,8 +89,8 @@ func TestCreateBugDerivesOSFromType(t *testing.T) {
 
 	result, err := session.CreateBug(context.Background(), CreateBugInput{
 		ProductID:   16,
-		ModuleID:    8383,
-		ProjectID:   1421,
+		ModuleID:    6001,
+		ProjectID:   4003,
 		Title:       "【SIT】[16141]【前端】弹窗 iframe 地址为 undefined",
 		Severity:    3,
 		Pri:         1,
@@ -119,7 +119,7 @@ func TestCreateBugKeepsExplicitOS(t *testing.T) {
 	session := &Session{Client: client, Config: Config{AuthMode: "cookie", SessionCookie: "sid", ReadOnly: false}}
 
 	if _, err := session.CreateBug(context.Background(), CreateBugInput{
-		ProductID: 16, ModuleID: 8383, ProjectID: 1421, Title: "显式操作系统",
+		ProductID: 1001, ModuleID: 6001, ProjectID: 4003, Title: "显式操作系统",
 		Severity: 3, Pri: 1, Type: "config", Steps: "x",
 		OpenedBuild: "18941", OS: "ue",
 	}); err != nil {
@@ -139,7 +139,7 @@ func TestCreateBugRejectsUnknownTypeWithoutOS(t *testing.T) {
 	session := &Session{Client: client, Config: Config{AuthMode: "cookie", SessionCookie: "sid", ReadOnly: false}}
 
 	_, err := session.CreateBug(context.Background(), CreateBugInput{
-		ProductID: 16, ModuleID: 8383, ProjectID: 1421, Title: "无操作系统",
+		ProductID: 1001, ModuleID: 6001, ProjectID: 4003, Title: "无操作系统",
 		Severity: 3, Pri: 1, Type: "brand_new_type", Steps: "x", OpenedBuild: "18941",
 	})
 	if err == nil {
@@ -159,7 +159,7 @@ func TestEditBugDerivesOSFromType(t *testing.T) {
 	session := &Session{Client: client, Config: Config{AuthMode: "cookie", SessionCookie: "sid", ReadOnly: false}}
 
 	if _, err := session.EditBug(context.Background(), EditBugInput{
-		BugID: 24401, ProductID: 16, ModuleID: 8383, ProjectID: 1421,
+		BugID: 2005, ProductID: 1001, ModuleID: 6001, ProjectID: 4003,
 		Title: "编辑时同样推导", Severity: 3, Pri: 1, Type: "db_error", Status: "active", Steps: "x",
 	}); err != nil {
 		t.Fatal(err)
