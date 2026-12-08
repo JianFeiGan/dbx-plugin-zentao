@@ -110,17 +110,6 @@ func (payload *connectionPayload) config() zentao.Config {
 	}
 }
 
-// readOnlyExplicit reports whether the lifecycle actually carries read_only;
-// config() folds a missing key into the writable default, which must not be
-// allowed to relax an existing read-only session.
-func (payload *connectionPayload) readOnlyExplicit() bool {
-	if payload.Connection.ExternalConfig == nil {
-		return false
-	}
-	_, ok := payload.Connection.ExternalConfig["read_only"]
-	return ok
-}
-
 func decodeConnection(params json.RawMessage) (*connectionPayload, *dbxpluginsdk.PluginError) {
 	var payload connectionPayload
 	if err := json.Unmarshal(params, &payload); err != nil {

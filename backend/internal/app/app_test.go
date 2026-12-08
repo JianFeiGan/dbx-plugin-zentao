@@ -666,6 +666,10 @@ func TestMCPWriteHonoursReadOnly(t *testing.T) {
 		t.Fatalf("read-only MCP write posted %d times", posts)
 	}
 
+	// 关闭只读要走连接重连（connection/connect），mcp/call 的 lifecycle 不能放宽。
+	if _, pluginErr := handler.Handle(requestContext, "connection/connect", []byte(lifecycle(false)), nil); pluginErr != nil {
+		t.Fatalf("%+v", pluginErr)
+	}
 	// 先用可写连接建立会话，再按连接授权写工具（默认策略只放行只读工具）。
 	params = `{"tool":"close_bug","arguments":{"bugId":1,"comment":"x"},"lifecycle":` + lifecycle(false) + `}`
 	value, pluginErr = handler.Handle(requestContext, "mcp/call", []byte(params), nil)
@@ -708,17 +712,20 @@ func TestMCPReadOnlySurvivesLifecycleWithoutFlag(t *testing.T) {
 	if _, pluginErr := handler.Handle(requestContext, "connection/connect", []byte(connectPayload), nil); pluginErr != nil {
 		t.Fatalf("%+v", pluginErr)
 	}
-	// 生命周期省略 read_only：不得把已建立的只读连接放宽为可写。
-	lifecycle := fmt.Sprintf(`{"connection":{"id":"m2",%s,"external_config":{"scheme":"http","base_path":"","auth_mode":"cookie"},"connection_secrets":{"session_cookie":"test-sid"}},"runtime":{"host":%q,"port":%s}}`,
+	// 生命周期省略 read_only、显式 false 或 null：都不得把已建立的只读连接放宽。
+	base := fmt.Sprintf(`{"connection":{"id":"m2",%s,"external_config":{"scheme":"http","base_path":"","auth_mode":"cookie"%%s},"connection_secrets":{"session_cookie":"test-sid"}},"runtime":{"host":%q,"port":%s}}`,
 		hostPort, parsed.Hostname(), parsed.Port())
-	params := `{"tool":"close_bug","arguments":{"bugId":1,"comment":"x"},"lifecycle":` + lifecycle + `}`
-	value, pluginErr := handler.Handle(requestContext, "mcp/call", []byte(params), nil)
-	if pluginErr != nil {
-		t.Fatalf("%+v", pluginErr)
-	}
-	result := value.(map[string]any)
-	if result["isError"] != true || !strings.Contains(result["content"].([]map[string]any)[0]["text"].(string), "forbidden") {
-		t.Fatalf("%+v", result)
+	for _, extra := range []string{"", `,"read_only":false`, `,"read_only":null`} {
+		lifecycle := fmt.Sprintf(base, extra)
+		params := `{"tool":"close_bug","arguments":{"bugId":1,"comment":"x"},"lifecycle":` + lifecycle + `}`
+		value, pluginErr := handler.Handle(requestContext, "mcp/call", []byte(params), nil)
+		if pluginErr != nil {
+			t.Fatalf("%+v", pluginErr)
+		}
+		result := value.(map[string]any)
+		if result["isError"] != true || !strings.Contains(result["content"].([]map[string]any)[0]["text"].(string), "forbidden") {
+			t.Fatalf("extra=%q result=%+v", extra, result)
+		}
 	}
 	if posts != 0 {
 		t.Fatalf("read-only MCP write posted %d times", posts)
