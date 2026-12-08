@@ -11,7 +11,7 @@ import (
 func main() {
 	server := dbxpluginsdk.NewServer(dbxpluginsdk.Metadata{
 		ID:           "io.github.jianfeigan.zentao",
-		Version:      "0.17.2",
+		Version:      "0.17.3",
 		Capabilities: []string{"connections", "mcp"},
 	}, app.New())
 	if err := server.Serve(); err != nil {

@@ -1055,25 +1055,28 @@ func (s *Session) ProjectStories(ctx context.Context, query ProjectStoryQuery) (
 	return fillPage(result, payload.Pager, page, pageSize), nil
 }
 
-// imagePath 匹配禅道附件图片的常见扩展名。
-var imagePath = regexp.MustCompile(`(?i)\.(?:png|jpe?g|gif|webp|bmp|svg)$`)
+// imagePath 只匹配整条路径都以图片扩展名结尾的站内路径。
+var imagePath = regexp.MustCompile(`(?i)^/.*\.(?:png|jpe?g|gif|webp|bmp|svg)$`)
 
 // FetchFile 读取禅道里的图片/附件，供界面在内联加载失败时兜底。
-// 只允许附件图片路径：恶意 Bug 描述可以埋任意相对 <img>，若放开任意
+// 只允许站内图片路径：恶意 Bug 描述可以埋任意相对 <img>，若放开任意
 // 同源路径，打开 Bug 就会以当前会话向禅道任意 GET 端点发请求。
+// 路径先按 URL 解析，拒绝带 host（含 //host/x 形式）、query 与 fragment，
+// 再用全锚定正则校验解码后的 Path。
 func (s *Session) FetchFile(ctx context.Context, path string) (string, string, error) {
 	trimmed := strings.TrimSpace(path)
-	if trimmed == "" || !strings.HasPrefix(trimmed, "/") || strings.Contains(trimmed, "..") {
+	parsed, err := url.Parse(trimmed)
+	if err != nil || parsed.Host != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
 		return "", "", fmt.Errorf("%w: path", ErrInvalidParam)
 	}
-	if !strings.Contains(trimmed, "file-read-") && !imagePath.MatchString(trimmed) {
+	if !strings.HasPrefix(parsed.Path, "/") || strings.Contains(parsed.Path, "..") || !imagePath.MatchString(parsed.Path) {
 		return "", "", fmt.Errorf("%w: path", ErrInvalidParam)
 	}
 	var data []byte
 	var contentType string
-	err := s.Read(ctx, func(inner context.Context) error {
+	err = s.Read(ctx, func(inner context.Context) error {
 		var fetchErr error
-		data, contentType, fetchErr = s.Client.GetBinary(inner, trimmed)
+		data, contentType, fetchErr = s.Client.GetBinary(inner, parsed.Path)
 		return fetchErr
 	})
 	if err != nil {

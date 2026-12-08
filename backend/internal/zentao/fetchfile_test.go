@@ -29,6 +29,15 @@ func TestFetchFileRejectsArbitrarySameOriginPaths(t *testing.T) {
 		"/pro/index.php?m=bug&f=resolve&id=1",
 		"/pro/bug-view-2001.json",
 		"/pro/../etc/passwd",
+		// 查询串/片段里带 .png 不能骗过扩展名校验
+		"/pro/bug-resolve-1.html?x=.png",
+		"/pro/index.php#x.png",
+		"/pro/x.png?q=1",
+		// 协议相对与绝对地址不能带出站
+		"//evil.example/x.png",
+		"https://evil.example/x.png",
+		// 编码后的 .. 也要拦
+		"/pro/%2e%2e/x.png",
 	} {
 		if _, _, err := session.FetchFile(context.Background(), path); err == nil {
 			t.Fatalf("path %q should be rejected", path)

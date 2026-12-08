@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.jianfeigan.zentao",
   "name": "禅道 Pro",
-  "version": "0.17.2",
+  "version": "0.17.3",
   "publisher": "jianfeigan",
   "description": "在 DBX 内连接禅道 Pro，浏览与维护产品、Bug、测试单、需求，并通过 MCP 工具供 AI 访问（写工具需单独授权）。",
   "icon": "assets/plugin.svg",
