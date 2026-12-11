@@ -2,6 +2,7 @@ package zentao
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -12,6 +13,11 @@ import (
 
 func profileBody() string {
 	return `{"status":"success","data":"{\"user\":{\"id\":\"410\",\"account\":\"demo-user\",\"realname\":\"示例用户\",\"password\":\"leak\"}}","md5":"x"}`
+}
+
+// numericProfileBody mirrors instances that encode user.id as a JSON number.
+func numericProfileBody() string {
+	return `{"status":"success","data":"{\"user\":{\"id\":410,\"account\":\"demo-user\",\"realname\":\"示例用户\"}}","md5":"x"}`
 }
 
 func TestValidateCookieMode(t *testing.T) {
@@ -35,8 +41,34 @@ func TestValidateCookieMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user.Account != "demo-user" || user.RealName != "示例用户" {
+	if user.Account != "demo-user" || user.RealName != "示例用户" || user.ID != "410" {
 		t.Fatalf("%+v", user)
+	}
+}
+
+func TestValidateNumericUserID(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, numericProfileBody())
+	}))
+	defer server.Close()
+
+	client, err := NewClientFromURL(server.URL, Config{AuthMode: "cookie", SessionCookie: "test-sid"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	user, err := client.Validate(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if user.Account != "demo-user" || user.ID != "410" {
+		t.Fatalf("%+v", user)
+	}
+	encoded, err := json.Marshal(user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"id":"410"`) {
+		t.Fatalf("id must stay a JSON string: %s", encoded)
 	}
 }
 
