@@ -16,7 +16,7 @@
   "source": "https://github.com/JianFeiGan/dbx-plugin-zentao",
   "homepage": "https://github.com/JianFeiGan/dbx-plugin-zentao",
   "license": "Apache-2.0",
-  "releaseNotes": "0.17.3: 图片代取路径校验改为全锚定：拒绝带 host/query/fragment 的地址与编码路径穿越，仅允许站内图片路径。0.17.2: 图片代取仅允许附件图片并校验响应类型；只读会话粘性（mcp/call 生命周期不能放宽）。0.17.1: CSV 导出防公式注入、MCP 权限与审计分离加锁、HTTP 仅同源跳转、富文本链接转义、夹具脱敏。0.17.0: 首个公开版本，含工作台、富文本与 37 个 MCP 工具（22 只读 + 15 写，写工具需按连接单独授权）。",
+  "releaseNotes": "0.17.4: 修复 issue #1——user.id 兼容 JSON 数字与字符串（此前只接受字符串，数字实例连接报 upstream_error）。 0.17.3: 图片代取路径校验改为全锚定：拒绝带 host/query/fragment 的地址与编码路径穿越，仅允许站内图片路径。0.17.2: 图片代取仅允许附件图片并校验响应类型；只读会话粘性（mcp/call 生命周期不能放宽）。0.17.1: CSV 导出防公式注入、MCP 权限与审计分离加锁、HTTP 仅同源跳转、富文本链接转义、夹具脱敏。0.17.0: 首个公开版本，含工作台、富文本与 37 个 MCP 工具（22 只读 + 15 写，写工具需按连接单独授权）。",
   "localizations": {
     "zh-CN": {
       "name": "禅道 Pro (MCP)",
