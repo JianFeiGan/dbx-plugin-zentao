@@ -192,9 +192,9 @@ func loginWithTimeout(client *zentao.Client, timeout time.Duration) (zentao.User
 
 func displayUser(user zentao.User) string {
 	if user.RealName != "" {
-		return user.RealName
+		return string(user.RealName)
 	}
-	return user.Account
+	return string(user.Account)
 }
 
 func stringValue(value any) string {

@@ -72,6 +72,33 @@ func TestValidateNumericUserID(t *testing.T) {
 	}
 }
 
+func TestValidateNumericAccountAndRealName(t *testing.T) {
+	// 数字样文本被实例编码成 JSON 数字时，account / realname 与 id 同样要能解析。
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"status":"success","data":"{\"user\":{\"id\":410,\"account\":10086,\"realname\":2024}}","md5":"x"}`)
+	}))
+	defer server.Close()
+
+	client, err := NewClientFromURL(server.URL, Config{AuthMode: "cookie", SessionCookie: "test-sid"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	user, err := client.Validate(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if user.ID != "410" || user.Account != "10086" || user.RealName != "2024" {
+		t.Fatalf("%+v", user)
+	}
+	encoded, err := json.Marshal(user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"account":"10086"`) || !strings.Contains(string(encoded), `"realname":"2024"`) {
+		t.Fatalf("account/realname must stay JSON strings: %s", encoded)
+	}
+}
+
 func TestValidateExpiredCookie(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `<html><script>self.location='/pro/user-login-x.html'</script>`)

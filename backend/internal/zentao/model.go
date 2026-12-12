@@ -5,37 +5,38 @@ import (
 	"encoding/json"
 )
 
-// flexibleID 兼容禅道把 id 编码成 JSON 字符串或数字两种情况，值始终保留文本形式。
-type flexibleID string
+// flexibleText 兼容禅道把数字样文本编码成 JSON 字符串或数字两种情况（同一实例不同接口、
+// 不同实例之间都会出现），值始终保留文本形式。
+type flexibleText string
 
-func (id *flexibleID) UnmarshalJSON(data []byte) error {
+func (text *flexibleText) UnmarshalJSON(data []byte) error {
 	data = bytes.TrimSpace(data)
 	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
-		*id = ""
+		*text = ""
 		return nil
 	}
 	if data[0] == '"' {
-		var text string
-		if err := json.Unmarshal(data, &text); err != nil {
+		var decoded string
+		if err := json.Unmarshal(data, &decoded); err != nil {
 			return err
 		}
-		*id = flexibleID(text)
+		*text = flexibleText(decoded)
 		return nil
 	}
 	var number json.Number
 	if err := json.Unmarshal(data, &number); err != nil {
 		return err
 	}
-	*id = flexibleID(number.String())
+	*text = flexibleText(number.String())
 	return nil
 }
 
 // User is the signed-in account. ZenTao also returns a password hash on
 // my-profile; the struct deliberately has no field for it.
 type User struct {
-	ID       flexibleID `json:"id"`
-	Account  string     `json:"account"`
-	RealName string     `json:"realname"`
+	ID       flexibleText `json:"id"`
+	Account  flexibleText `json:"account"`
+	RealName flexibleText `json:"realname"`
 }
 
 // Product is normalised from ZenTao's {id: name} map plus productStats.

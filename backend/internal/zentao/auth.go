@@ -33,7 +33,7 @@ func (c *Client) Validate(ctx context.Context) (User, error) {
 	if page.User.Account == "" {
 		return User{}, ErrLoginRequired
 	}
-	page.User.RealName = htmlText(page.User.RealName)
+	page.User.RealName = flexibleText(htmlText(string(page.User.RealName)))
 	return page.User, nil
 }
 
